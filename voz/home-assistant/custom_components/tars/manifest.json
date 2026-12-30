@@ -1,0 +1,13 @@
+{
+  "domain": "tars",
+  "name": "TARS",
+  "after_dependencies": ["assist_pipeline", "intent"],
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["conversation"],
+  "documentation": "https://github.com/xv0rtex/personal-dash/tree/main/voz/home-assistant",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "version": "0.1.0"
+}

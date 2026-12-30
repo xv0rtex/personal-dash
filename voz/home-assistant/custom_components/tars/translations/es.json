@@ -1,0 +1,17 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "TARS",
+        "description": "Dirección del dashboard y un token de Ajustes › Apps y tokens con el permiso «Altavoz de casa».",
+        "data": { "url": "Dirección del dashboard", "token": "Token" }
+      }
+    },
+    "error": {
+      "cannot_connect": "No llego al dashboard en esa dirección.",
+      "invalid_auth": "El token no vale o está revocado.",
+      "missing_scope": "El token no tiene el permiso «Altavoz de casa»."
+    },
+    "abort": { "already_configured": "Ya está configurado." }
+  }
+}

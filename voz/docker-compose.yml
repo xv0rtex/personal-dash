@@ -1,0 +1,40 @@
+services:
+  voz:
+    build: .
+    image: voz:latest
+    container_name: voz
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      # El dashboard, por la red de Docker que comparten (manda sobre lo que ponga el .env). Por la IP
+      # de la máquina no llega: su puerto solo escucha en 127.0.0.1
+      DASH_MCP_URL: http://vida:3000/api/mcp
+    ports:
+      # No hace falta túnel: el dashboard hace de puente. Solo tiene que llegar
+      # el dashboard (VOICE_URL=http://IP:8790). Puedes fijarlo a la IP de la LAN.
+      - "8790:8790"
+      # Teléfono (Twilio): lo único que se publica en internet, por el túnel de
+      # Cloudflare (p. ej. voz.example.com → http://IP:8791). Solo responde a /twilio/…
+      - "8791:8791"
+    volumes:
+      - voz-data:/data
+    networks:
+      - default
+      - dash
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+networks:
+  # La crea el docker-compose del dashboard: tiene que haber arrancado antes
+  dash:
+    name: dash-voz
+    external: true
+
+volumes:
+  voz-data:

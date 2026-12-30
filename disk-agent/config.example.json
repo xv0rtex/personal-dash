@@ -1,0 +1,21 @@
+{
+  "token": "cámbialo-por-uno-largo-openssl-rand-hex-32",
+  "bind": "0.0.0.0",
+  "port": 8791,
+  "allow": [
+    "192.168.1.20"
+  ],
+  "disks": [
+    {
+      "name": "WD",
+      "label": "WD (el importante)",
+      "mount": "/mnt/WD"
+    },
+    {
+      "name": "Seagate",
+      "label": "Seagate (Samba)",
+      "mount": "/mnt/Seagate",
+      "restart_containers": true
+    }
+  ]
+}

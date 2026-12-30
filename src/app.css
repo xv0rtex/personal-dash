@@ -1,0 +1,493 @@
+/* © 2026 xv0rtex (https://github.com/xv0rtex) · AGPL-3.0-only, con las condiciones de NOTICE.md */
+/* ------------------------------------------------------------------------
+   Sistema visual: fondo hueso, tarjetas blancas, tinta casi negra y un
+   acento configurable (lima por defecto). Instrument Serif para titulares,
+   Geist para texto y Geist Mono para horas y cifras.
+   ------------------------------------------------------------------------ */
+:root {
+	--accent: #d4f23c;
+	--on-accent: #15161a;
+
+	--bg: #f3f2ee;
+	--card: #ffffff;
+	--card-2: #fafaf8;
+	--chip: #f3f2ee;
+	--line: #e5e3dc;
+	--line-soft: #eeece6;
+	--ink: #15161a;
+	--muted: #66655f;
+	--muted-2: #9a9993;
+	--dash: #c9c7bf;
+
+	--hero: #15161a;
+	--hero-ink: #f3f2ee;
+	--hero-muted: #b9b8b2;
+	--hero-text: #d9d8d2;
+	--hero-chip: #26272c;
+	--hero-line: #3a3b40;
+
+	/* Estado "activo/hecho": oscuro con acento en claro, acento en oscuro */
+	--pop-bg: #15161a;
+	--pop-ink: var(--accent);
+	--pop-text: #f3f2ee;
+
+	--blue-bg: #eef0ff;
+	--blue-ink: #1d2580;
+	--link: #2f3bd9;
+	--danger: #d2401f;
+	--danger-ink: #b4361b;
+	--danger-bg: #fdece7;
+	--ok: #1f9d55;
+
+	--heat-0: #eeece6;
+	--heat-1: #c9c7bf;
+	--heat-2: #6b6a64;
+	--heat-3: #15161a;
+
+	--radius-xl: 28px;
+	--radius-lg: 20px;
+	--radius-md: 14px;
+	--radius-sm: 10px;
+	--shadow-pop: 0 24px 60px -20px rgb(21 22 26 / 0.35), 0 2px 6px rgb(21 22 26 / 0.06);
+
+	--font-sans: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, monospace;
+	--font-serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+
+	color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--bg: #0e0f12;
+		--card: #17181c;
+		--card-2: #1c1d22;
+		--chip: #23242a;
+		--line: #2a2b31;
+		--line-soft: #24252b;
+		--ink: #f3f2ee;
+		--muted: #a3a29c;
+		--muted-2: #7a7973;
+		--dash: #44454c;
+		--hero: #1f2026;
+		--hero-chip: #2c2d34;
+		--hero-line: #3a3b42;
+		--pop-bg: var(--accent);
+		--pop-ink: #15161a;
+		--pop-text: #15161a;
+		--blue-bg: #1d2142;
+		--blue-ink: #c7ccff;
+		--link: #9aa3ff;
+		--danger-bg: #3a1a12;
+		--danger-ink: #ffb4a2;
+		--heat-0: #2a2b32;
+		--heat-1: #45464e;
+		--heat-2: #8a8983;
+		--heat-3: #f3f2ee;
+		--shadow-pop: 0 24px 60px -20px rgb(0 0 0 / 0.7), 0 2px 6px rgb(0 0 0 / 0.3);
+		color-scheme: dark;
+	}
+}
+:root[data-theme='dark'] {
+	--bg: #0e0f12;
+	--card: #17181c;
+	--card-2: #1c1d22;
+	--chip: #23242a;
+	--line: #2a2b31;
+	--line-soft: #24252b;
+	--ink: #f3f2ee;
+	--muted: #a3a29c;
+	--muted-2: #7a7973;
+	--dash: #44454c;
+	--hero: #1f2026;
+	--hero-chip: #2c2d34;
+	--hero-line: #3a3b42;
+	--pop-bg: var(--accent);
+	--pop-ink: #15161a;
+	--pop-text: #15161a;
+	--blue-bg: #1d2142;
+	--blue-ink: #c7ccff;
+	--link: #9aa3ff;
+	--danger-bg: #3a1a12;
+	--danger-ink: #ffb4a2;
+	--heat-0: #2a2b32;
+	--heat-1: #45464e;
+	--heat-2: #8a8983;
+	--heat-3: #f3f2ee;
+	--shadow-pop: 0 24px 60px -20px rgb(0 0 0 / 0.7), 0 2px 6px rgb(0 0 0 / 0.3);
+	color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+	-webkit-tap-highlight-color: transparent;
+	/* Sin zoom con doble toque */
+	touch-action: manipulation;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--ink);
+	font-family: var(--font-sans);
+	font-size: 15px;
+	line-height: 1.45;
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+	font-feature-settings: 'ss01', 'cv11';
+}
+
+a {
+	color: var(--link);
+}
+
+button,
+input,
+select,
+textarea {
+	font: inherit;
+	color: inherit;
+}
+
+button {
+	cursor: pointer;
+}
+
+button:disabled {
+	cursor: default;
+	opacity: 0.55;
+}
+
+:focus-visible {
+	outline: 2px solid var(--link);
+	outline-offset: 2px;
+	border-radius: 6px;
+}
+
+::selection {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* ---- Bloques ----------------------------------------------------------- */
+.card {
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: var(--radius-xl);
+	padding: 24px;
+	min-width: 0;
+}
+
+.card-hero {
+	background: var(--hero);
+	color: var(--hero-ink);
+	border-radius: var(--radius-xl);
+	padding: 32px;
+	min-width: 0;
+}
+
+.card-accent {
+	background: var(--accent);
+	color: var(--on-accent);
+	border-radius: var(--radius-xl);
+	padding: 24px;
+	min-width: 0;
+}
+
+.card-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 16px;
+}
+
+.card-title {
+	margin: 0;
+	font-size: 17px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+
+.serif {
+	font-family: var(--font-serif);
+	font-weight: 400;
+	letter-spacing: -0.02em;
+}
+
+.mono {
+	font-family: var(--font-mono);
+	font-feature-settings: 'tnum';
+}
+
+.muted {
+	color: var(--muted);
+}
+
+.small {
+	font-size: 13px;
+}
+
+.tiny {
+	font-size: 12px;
+}
+
+/* ---- Controles --------------------------------------------------------- */
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 44px;
+	padding: 0 18px;
+	border-radius: var(--radius-md);
+	border: 1px solid var(--line);
+	background: var(--card);
+	color: var(--ink);
+	font-size: 14px;
+	font-weight: 500;
+	text-decoration: none;
+	white-space: nowrap;
+	transition:
+		transform 0.12s ease,
+		background 0.15s ease;
+}
+.btn:active:not(:disabled) {
+	transform: scale(0.98);
+}
+.btn-dark {
+	background: var(--ink);
+	color: var(--bg);
+	border-color: transparent;
+}
+.btn-accent {
+	background: var(--accent);
+	color: var(--on-accent);
+	border-color: transparent;
+	font-weight: 600;
+}
+.btn-ghost {
+	background: transparent;
+	border-color: transparent;
+}
+.btn-soft {
+	background: var(--chip);
+	border-color: transparent;
+}
+.btn-danger {
+	background: var(--danger);
+	color: #fff;
+	border-color: transparent;
+}
+.btn-sm {
+	height: 36px;
+	padding: 0 14px;
+	font-size: 13px;
+	border-radius: 999px;
+}
+.btn-icon {
+	width: 44px;
+	padding: 0;
+}
+
+.pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	border: 0;
+	border-radius: 999px;
+	padding: 8px 14px;
+	font-size: 13px;
+	background: var(--chip);
+	color: var(--ink);
+	white-space: nowrap;
+}
+.pill[aria-pressed='true'],
+.pill.active {
+	background: var(--ink);
+	color: var(--bg);
+}
+
+.seg {
+	display: inline-flex;
+	gap: 4px;
+	background: var(--chip);
+	border-radius: 12px;
+	padding: 4px;
+}
+.seg button {
+	border: 0;
+	border-radius: 9px;
+	padding: 8px 12px;
+	font-size: 13px;
+	background: transparent;
+	color: var(--ink);
+}
+.seg button[aria-pressed='true'] {
+	background: var(--ink);
+	color: var(--bg);
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+}
+.field > label,
+.field > .label {
+	font-size: 12px;
+	color: var(--muted);
+}
+.input {
+	height: 44px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	padding: 0 14px;
+	background: var(--card-2);
+	color: var(--ink);
+	font-size: 14px;
+	width: 100%;
+	min-width: 0;
+}
+textarea.input {
+	height: auto;
+	min-height: 88px;
+	padding: 12px 14px;
+	resize: vertical;
+}
+.input:focus {
+	outline: none;
+	border-color: var(--ink);
+}
+
+.check {
+	width: 22px;
+	height: 22px;
+	margin: 0;
+	accent-color: var(--ink);
+	flex-shrink: 0;
+}
+
+.dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 99px;
+	display: inline-block;
+	flex-shrink: 0;
+}
+
+.badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	font-weight: 600;
+	border-radius: 999px;
+	padding: 4px 10px;
+	background: var(--chip);
+	white-space: nowrap;
+}
+.badge-danger {
+	background: var(--danger-bg);
+	color: var(--danger-ink);
+}
+.badge-accent {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.divider-list > * + * {
+	border-top: 1px solid var(--line-soft);
+}
+
+/* Esqueleto de carga */
+.skeleton {
+	background: linear-gradient(90deg, var(--chip) 0%, var(--line-soft) 50%, var(--chip) 100%);
+	background-size: 200% 100%;
+	animation: shimmer 1.4s infinite linear;
+	border-radius: 8px;
+}
+@keyframes shimmer {
+	to {
+		background-position: -200% 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
+}
+
+/* Tooltip sencillo: data-tip="texto" (al pasar el ratón o al tocarlo si es enfocable) */
+[data-tip] {
+	position: relative;
+}
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+	content: attr(data-tip);
+	position: absolute;
+	bottom: calc(100% + 7px);
+	left: 50%;
+	transform: translateX(-50%);
+	white-space: nowrap;
+	background: var(--ink);
+	color: var(--card);
+	font-size: 11.5px;
+	font-weight: 500;
+	line-height: 1.3;
+	padding: 5px 9px;
+	border-radius: 8px;
+	pointer-events: none;
+	z-index: 30;
+	box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+}
+[data-tip].tip-start:hover::after,
+[data-tip].tip-start:focus-visible::after {
+	left: 0;
+	transform: none;
+}
+[data-tip].tip-end:hover::after,
+[data-tip].tip-end:focus-visible::after {
+	left: auto;
+	right: 0;
+	transform: none;
+}
+
+/* Las URLs y rutas largas no rompen el ancho en el móvil */
+code {
+	overflow-wrap: anywhere;
+}
+
+/* Otro idioma: la página espera oculta a que el navegador la traduzca (si algo falla, se enseña sola) */
+html[data-i18n='pending'] body {
+	visibility: hidden;
+	animation: i18n-show 0s 2s forwards;
+}
+@keyframes i18n-show {
+	to {
+		visibility: visible;
+	}
+}

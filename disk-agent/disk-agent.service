@@ -1,0 +1,18 @@
+[Unit]
+Description=disk-agent: el agente del dashboard (estado del servidor y discos externos)
+After=network-online.target local-fs.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/disk-agent/disk-agent.py
+Environment=DISK_AGENT_CONFIG=/etc/disk-agent/config.json
+Restart=on-failure
+RestartSec=5
+# Ojo: nada de PrivateTmp, ProtectHome, ProtectSystem ni parecidos. Meten el servicio en su propio
+# espacio de montajes y entonces montar o desmontar solo valdría dentro del servicio, no en el Proxmox.
+NoNewPrivileges=yes
+# Al reiniciar el agente, que no se lleve por delante nada que haya arrancado (p. ej. ntfs-3g)
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

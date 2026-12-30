@@ -1,0 +1,43 @@
+# Publica la demo estática en GitHub Pages. Se rehace varias veces al día porque los datos van
+# con la fecha: así «hoy» es siempre hoy. Antes: Settings › Pages › Source: GitHub Actions.
+# Con el repositorio en privado se salta sola.
+name: Demo
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7 23,5,12,19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    # GitHub Pages no va con repositorios privados en el plan gratuito
+    if: github.event.repository.private != true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: DEMO_BASE="/${GITHUB_REPOSITORY#*/}" npm run demo:pages
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: demo-pages
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

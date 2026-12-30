@@ -1,0 +1,159 @@
+services:
+  vida:
+    build: .
+    image: vida:latest
+    container_name: vida
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      TALLER_URL: http://taller:8795
+      SYNCTHING_URL: http://syncthing:8384
+      SYNC_DIR: /sync
+      # Cerebro (opcional): tu vault de Obsidian. Solo si pones CEREBRO_HOST_PATH en el .env;
+      # luego se enciende en Ajustes › Funciones
+      CEREBRO_PATH: ${CEREBRO_HOST_PATH:+/cerebro}
+      CEREBRO_INBOX_PATH: ${CEREBRO_HOST_PATH:+/cerebro-inbox}
+      # Dónde escucha (abajo): el dashboard lo necesita saber para fiarse o no de CF-Connecting-IP
+      DASH_BIND: ${DASH_BIND:-127.0.0.1}
+    ports:
+      # Por defecto solo en esta máquina (127.0.0.1): cloudflared, aquí mismo, llega; la LAN no, y así
+      # nadie se salta Cloudflare. Si algo de tu red entra directo (otro LXC, Home Assistant, el
+      # túnel en otra máquina o en Docker), pon DASH_BIND=0.0.0.0 o la IP de la LAN en el .env.
+      - "${DASH_BIND:-127.0.0.1}:3003:3000"
+    volumes:
+      - vida-data:/data
+      # La carpeta que se sincroniza con tu Mac: «Al Mac» y la pestaña Archivos
+      - dash-sync:/sync
+      # El vault: CEREBRO_HOST_PATH en el .env (p. ej. /srv/cerebro). Sin él, un volumen vacío.
+      # En SOLO LECTURA: el dashboard solo lee el vault…
+      - ${CEREBRO_HOST_PATH:-cerebro}:/cerebro:ro
+      # …y solo escribe en raw/inbox, montado aparte en escritura (tiene que existir en el vault antes
+      # de arrancar; sin cerebro, una carpeta vacía que no se usa)
+      - ${CEREBRO_HOST_PATH:-./.sin-cerebro}/raw/inbox:/cerebro-inbox
+    # En el grupo de Syncthing y del taller (PGID 1001): así puede editar lo que llega del Mac
+    # o lo que hace Claude en Dash/Proyectos
+    group_add:
+      - "1001"
+    # En la red de siempre (Syncthing, Proton), en la del taller y en la del servidor de voz
+    networks:
+      - default
+      - taller
+      - voz
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  # Taller: Claude Code desarrolla aquí tus ideas (webs, documentos…), cada una en su carpeta.
+  # Aislado: sin tus claves (solo el token de Claude). Lo que ve de tu red local lo decide
+  # TALLER_LAN en el .env (off por defecto, una lista de IPs/redes o all). Solo arranca con COMPOSE_PROFILES=taller en el .env.
+  taller:
+    build: ./taller
+    image: vida-taller:latest
+    container_name: vida-taller
+    restart: unless-stopped
+    profiles: [taller]
+    environment:
+      TALLER_SECRET: ${TALLER_SECRET:-}
+      # Su propio token de Claude (TALLER_CLAUDE_TOKEN), para poder cambiarlo aparte y ver lo que gasta:
+      # lo que se ejecuta en el taller podría leerlo. Sin él, el del dashboard (como antes).
+      CLAUDE_CODE_OAUTH_TOKEN: ${TALLER_CLAUDE_TOKEN:-${CLAUDE_CODE_OAUTH_TOKEN}}
+      DASH_URL: http://vida:3000
+      USER_NAME: ${USER_NAME:-}
+      JOB_TIMEOUT_MIN: ${TALLER_TIMEOUT_MIN:-60}
+      CHAT_TIMEOUT_MIN: ${TALLER_CHAT_MIN:-90}
+      TALLER_LAN: ${TALLER_LAN:-off}
+      # Los proyectos viven en la carpeta que se sincroniza con tu Mac (Dash/Proyectos)
+      PROJECTS_DIR: /sync/Proyectos
+      # El cerebro: git local del vault (y el bibliotecario)
+      CEREBRO_PATH: ${CEREBRO_HOST_PATH:+/cerebro}
+    volumes:
+      - taller-data:/work
+      - dash-sync:/sync
+      - ${CEREBRO_HOST_PATH:-cerebro}:/cerebro
+    # Lo justo: cortafuegos (NET_ADMIN) y lanzar a Claude como usuario sin privilegios
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+      - SETUID
+      - SETGID
+      - CHOWN
+      - KILL
+      - DAC_OVERRIDE
+      - FOWNER
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 4g
+    pids_limit: 1024
+    # Solo en su propia red con el dashboard: no llega a Syncthing ni a Proton (auditoría A2)
+    networks:
+      - taller
+
+  # Syncthing: la carpeta Dash (proyectos del taller y lo que mandas «Al Mac») sincronizada con
+  # tu Mac en los dos sentidos. Lo configura el dashboard por su API (Ajustes › Tu Mac); su web
+  # no se publica. Solo arranca con COMPOSE_PROFILES=sync en el .env. 22000 es por donde habla con el Mac (TCP y QUIC) y 21027 para encontrarse en la LAN.
+  syncthing:
+    build: ./syncthing
+    image: vida-syncthing:latest
+    container_name: vida-syncthing
+    hostname: dashboard
+    restart: unless-stopped
+    profiles: [sync]
+    environment:
+      # El mismo usuario que Claude en el taller: los dos pueden tocar los proyectos
+      PUID: 1001
+      PGID: 1001
+      STGUIAPIKEY: ${SYNCTHING_API_KEY:-}
+      STNOUPGRADE: 1
+      # Lo que llegue del Mac, editable también por el dashboard (pestaña Archivos)
+      UMASK: "002"
+      TZ: Europe/Madrid
+    volumes:
+      - syncthing-data:/var/syncthing
+      - dash-sync:/var/syncthing/Dash
+      # El cerebro, como segunda carpeta (el dashboard la crea si la función está encendida)
+      - ${CEREBRO_HOST_PATH:-cerebro}:/var/syncthing/Cerebro
+    ports:
+      - "22000:22000/tcp"
+      - "22000:22000/udp"
+      - "21027:21027/udp"
+    security_opt:
+      - no-new-privileges:true
+
+  # Proton Mail Bridge (opcional): tu correo de Proton por IMAP para la bandeja del dashboard.
+  # Solo arranca con COMPOSE_PROFILES=proton en el .env. Sin puertos publicados: solo lo ve el
+  # dashboard por la red interna. Ver proton-bridge/README.md para iniciar sesión la primera vez.
+  proton-bridge:
+    build: ./proton-bridge
+    image: vida-proton-bridge:latest
+    container_name: vida-proton-bridge
+    restart: unless-stopped
+    profiles: [proton]
+    volumes:
+      - proton-bridge-data:/home/bridge
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1g
+
+networks:
+  # El taller y el dashboard; nada más (internet sí: es una red normal de Docker)
+  taller: {}
+  # El dashboard y el servidor de voz (el otro repo, que se une a ella por este nombre): así las
+  # llamadas llegan a http://vida:3000 sin depender de la IP ni de DASH_BIND
+  voz:
+    name: dash-voz
+
+volumes:
+  vida-data:
+  taller-data:
+  syncthing-data:
+  dash-sync:
+  proton-bridge-data:
+  cerebro:

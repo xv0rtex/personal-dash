@@ -1,0 +1,17 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "TARS",
+        "description": "Dashboard address and a token from Ajustes › Apps y tokens with the «Altavoz de casa» permission.",
+        "data": { "url": "Dashboard address", "token": "Token" }
+      }
+    },
+    "error": {
+      "cannot_connect": "Can't reach the dashboard at that address.",
+      "invalid_auth": "The token is invalid or revoked.",
+      "missing_scope": "The token lacks the «Altavoz de casa» permission."
+    },
+    "abort": { "already_configured": "Already configured." }
+  }
+}

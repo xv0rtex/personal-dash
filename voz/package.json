@@ -1,0 +1,24 @@
+{
+	"name": "voz",
+	"version": "1.0.0",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"author": "xv0rtex (https://github.com/xv0rtex)",
+	"description": "Llamadas de voz con Claude Code: OpenAI para oír, ElevenLabs para hablar y el dashboard por MCP",
+	"type": "module",
+	"engines": { "node": ">=22" },
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"start": "node dist/server.js",
+		"dev": "tsc -p tsconfig.json && node --env-file-if-exists=.env dist/server.js",
+		"check": "tsc -p tsconfig.json --noEmit"
+	},
+	"dependencies": {
+		"ws": "^8.18.0"
+	},
+	"devDependencies": {
+		"@types/node": "^22.10.0",
+		"@types/ws": "^8.5.13",
+		"typescript": "^5.7.0"
+	}
+}

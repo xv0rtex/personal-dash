@@ -1,0 +1,54 @@
+{
+	"name": "vida",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"author": "xv0rtex (https://github.com/xv0rtex)",
+	"version": "1.0.0",
+	"type": "module",
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"demo:pages": "vite build && node demo/pages/build.mjs",
+		"preview": "vite preview",
+		"prepare": "svelte-kit sync || echo ''",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"test": "node --test --disable-warning=ExperimentalWarning 'src/**/*.test.ts'",
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"start": "node server.js",
+		"password": "node scripts/hash-password.mjs"
+	},
+	"devDependencies": {
+		"@sveltejs/adapter-node": "^6.0.0",
+		"@sveltejs/kit": "^3.0.0",
+		"@sveltejs/vite-plugin-svelte": "^7.2.0",
+		"@types/better-sqlite3": "^9.6.0",
+		"@types/mailparser": "^3.9.0",
+		"@types/node": "^22",
+		"@types/web-push": "^3.6.4",
+		"svelte": "^5.57.1",
+		"svelte-check": "^4.6.0",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.0"
+	},
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"dependencies": {
+		"@anthropic-ai/sdk": "^0.131.0",
+		"@fontsource-variable/geist": "^5.3.0",
+		"@fontsource-variable/geist-mono": "^5.3.0",
+		"@fontsource/instrument-serif": "^5.3.0",
+		"@simplewebauthn/browser": "^14.0.0",
+		"@simplewebauthn/server": "^14.0.3",
+		"better-sqlite3": "^13.0.3",
+		"imapflow": "2.4.3",
+		"mailparser": "3.15.17",
+		"rss-parser": "^3.13.0",
+		"undici": "^8.11.2",
+		"web-push": "^3.6.7"
+	},
+	"description": "Dashboard personal: agenda, recordatorios, hábitos, noticias, casa y Claude. Login con passkey.",
+	"engines": {
+		"node": ">=22"
+	}
+}
