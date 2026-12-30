@@ -2,7 +2,7 @@
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
-import { demoBase, demoPages } from './demo/pages/vite.mjs';
+import { demoBase, demoBuild, demoPages } from './demo/pages/vite.mjs';
 
 export default defineConfig({
 	plugins: [
@@ -14,8 +14,9 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter(),
-			// Solo la demo de GitHub Pages: va en una carpeta y sin service worker
-			...(demoBase ? { paths: { base: demoBase as `/${string}` }, serviceWorker: { register: false } } : {}),
+			// Solo la demo de GitHub Pages: sin service worker y, si no hay dominio propio, en una carpeta
+			...(demoBuild ? { serviceWorker: { register: false } } : {}),
+			...(demoBase ? { paths: { base: demoBase as `/${string}` } } : {}),
 			// CSP estricta: solo recursos propios. Los scripts inline de SvelteKit llevan hash/nonce.
 			csp: {
 				mode: 'auto',

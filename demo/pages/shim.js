@@ -54,8 +54,9 @@
 	const fix = (el) => {
 		for (const at of ['href', 'src']) {
 			const v = el.getAttribute?.(at);
-			if (!v || v[0] !== '/' || v[1] === '/' || v.startsWith(BASE + '/')) continue;
-			el.setAttribute(at, v.startsWith('/api/') ? (saved(key(v)) ?? '#') : BASE + v);
+			if (!v || v[0] !== '/' || v[1] === '/') continue;
+			if (v.startsWith('/api/')) el.setAttribute(at, saved(key(v)) ?? '#');
+			else if (!v.startsWith(BASE + '/')) el.setAttribute(at, BASE + v);
 		}
 	};
 	// Las imágenes y los correos, antes de que el navegador los pida

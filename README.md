@@ -5,7 +5,7 @@
 **Tu día de un vistazo, en tu propio servidor.**<br>
 Agenda, recordatorios, objetivos, proyectos, correo, casa y homelab en una sola web, con un asistente que contesta en el chat, por Telegram y por teléfono.
 
-[**Ver la demo →**](https://xv0rtex.github.io/personal-dash/)
+[**Ver la demo →**](https://dash.vrtn.dev/)
 
 [![CI](https://github.com/xv0rtex/personal-dash/actions/workflows/ci.yml/badge.svg)](https://github.com/xv0rtex/personal-dash/actions/workflows/ci.yml)
 [![Licencia AGPL-3.0](https://img.shields.io/badge/licencia-AGPL--3.0-D4F23C)](LICENSE)
@@ -14,7 +14,7 @@ Agenda, recordatorios, objetivos, proyectos, correo, casa y homelab en una sola 
 
 </div>
 
-[![La pantalla Hoy, con el resumen del día, la agenda y el tiempo](docs/capturas/hoy-desk.webp)](https://xv0rtex.github.io/personal-dash/)
+[![La pantalla Hoy, con el resumen del día, la agenda y el tiempo](docs/capturas/hoy-desk.webp)](https://dash.vrtn.dev/)
 
 > *English: a self-hosted personal dashboard for one person (calendar, reminders, goals, projects, mail, smart home and homelab) with a Claude-based assistant you can chat with or call. The interface is available in Spanish and English; the docs are in Spanish.*
 
@@ -31,7 +31,7 @@ El calendario, las tareas, el correo, los hábitos y la casa suelen vivir en app
 
 ## Demo
 
-**[xv0rtex.github.io/personal-dash](https://xv0rtex.github.io/personal-dash/)** tiene los datos de una persona inventada: su agenda, sus proyectos, su correo… Puedes tocarlo todo, pero no guarda nada y el asistente contesta con un texto fijo.
+**[dash.vrtn.dev](https://dash.vrtn.dev/)** tiene los datos de una persona inventada: su agenda, sus proyectos, su correo… Puedes tocarlo todo, pero no guarda nada y el asistente contesta con un texto fijo.
 
 Es una copia estática del modo demo, que GitHub rehace varias veces al día. Para usar el modo demo de verdad en tu ordenador:
 
@@ -118,7 +118,7 @@ npm test
 npm run check
 ```
 
-El español es el idioma original; el inglés está en `src/lib/i18n/en.ts`. La demo estática se genera con `DEMO_BASE=/personal-dash npm run demo:pages` ([cómo funciona](demo/pages/build.mjs)).
+El español es el idioma original; el inglés está en `src/lib/i18n/en.ts`. La demo estática se genera con `DEMO_BASE=/ npm run demo:pages` ([cómo funciona](demo/pages/build.mjs)).
 
 ## Autoría y licencia
 

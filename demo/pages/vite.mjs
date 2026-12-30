@@ -1,8 +1,9 @@
 // © 2026 xv0rtex (https://github.com/xv0rtex) · AGPL-3.0-only, con las condiciones de NOTICE.md
-// La demo de GitHub Pages vive en una carpeta (usuario.github.io/repo) y la app está escrita para
-// la raíz de un dominio. En vez de llenar el código de prefijos, se ajusta aquí al compilar, y solo
+// La demo de GitHub Pages vive en una carpeta (usuario.github.io/repo), salvo con dominio propio
+// (DEMO_BASE=/), y la app está escrita para la raíz de un dominio. En vez de llenar el código de prefijos, se ajusta aquí al compilar, y solo
 // cuando hay DEMO_BASE: una instalación normal no pasa por aquí.
-export const demoBase = process.env.DEMO_BASE || '';
+export const demoBuild = !!process.env.DEMO_BASE;
+export const demoBase = demoBuild && process.env.DEMO_BASE !== '/' ? process.env.DEMO_BASE : '';
 
 /** @returns {import('vite').Plugin} */
 export function demoPages() {

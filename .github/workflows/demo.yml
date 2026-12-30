@@ -18,6 +18,9 @@ jobs:
     # GitHub Pages no va con repositorios privados en el plan gratuito
     if: github.event.repository.private != true
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,7 +28,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: DEMO_BASE="/${GITHUB_REPOSITORY#*/}" npm run demo:pages
+      # La carpeta sale de Settings › Pages: ninguna con dominio propio, /repo sin él
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: DEMO_BASE="${BASE_PATH:-/}" npm run demo:pages
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: demo-pages

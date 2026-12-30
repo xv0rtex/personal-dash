@@ -1,7 +1,7 @@
 // © 2026 xv0rtex (https://github.com/xv0rtex) · AGPL-3.0-only, con las condiciones de NOTICE.md
 // Convierte el modo demo en una web estática para GitHub Pages: arranca la demo, visita todas sus
 // páginas y guarda lo que contestan la web y la API.
-//   DEMO_BASE=/personal-dash npm run build && node demo/pages/build.mjs   → demo-pages/
+//   DEMO_BASE=/personal-dash npm run demo:pages   → demo-pages/   (DEMO_BASE=/ si va en la raíz de un dominio)
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,8 +12,9 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '../..');
 const OUT = join(ROOT, 'demo-pages');
-const BASE = process.env.DEMO_BASE ?? '';
-if (!/^\/[\w.-]+$/.test(BASE)) throw new Error('Falta DEMO_BASE, p. ej. /personal-dash (la misma al compilar)');
+if (!/^\/[\w.-]*$/.test(process.env.DEMO_BASE ?? '')) throw new Error('Falta DEMO_BASE: / o, p. ej., /personal-dash (la misma al compilar)');
+/** La carpeta, sin barra final: '' en la raíz de un dominio */
+const BASE = process.env.DEMO_BASE === '/' ? '' : process.env.DEMO_BASE;
 const PORT = 4455;
 const ORIGIN = `http://localhost:${PORT}`;
 /** La dirección que sale escrita en Ajustes */
@@ -175,8 +176,8 @@ if (!map['/api/assistant/jobs/demo']) throw new Error('El chat de la demo no ha 
 for (const [file, text] of pages) {
 	const html = text
 		.replace(/(\s(?:href|src)=")(\/(?!\/)[^"]*)"/g, (all, a, v) => {
-			if (v === BASE || v.startsWith(`${BASE}/`)) return all;
 			if (v.startsWith('/api/')) return map[key(unescape(v))] ? `${a}${BASE}/_demo/${map[key(unescape(v))]}"` : `${a}#"`;
+			if (v === BASE || v.startsWith(`${BASE}/`)) return all;
 			return `${a}${BASE}${v}"`;
 		})
 		.replace('<head>', `<head><script src="${BASE}/_demo/shim.js"></script>`);
