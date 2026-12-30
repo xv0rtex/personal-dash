@@ -14,6 +14,10 @@ Cómo ha crecido el proyecto, de la primera versión a la publicación. El desar
 - Las llamadas de teléfono piden siempre el PIN, también desde tu número.
 - En las llamadas, el asistente sabe a qué hora dices cada frase, espera si te quedas a medias y pregunta cuando no te ha entendido.
 
+### 30 dic · Portadas de libros
+- Al apuntar un libro basta el título: salen las portadas de Apple Books y Open Library, sin clave, y se elige la edición o se pone una foto propia. Las páginas también se rellenan solas.
+- Libros y pelis pasan a tener cada uno su pestaña en Objetivos.
+
 ### 28 – 29 dic · Objetivos y un asistente con criterio
 - **Objetivos** sustituye a Hábitos: progreso por semanas, libros y pelis (con datos de TMDB), experiencias y viajes en un mapa.
 - **Diario cifrado** que pide la passkey otra vez y que el asistente no puede leer.

@@ -262,6 +262,10 @@ export async function runChecks(requestOrigin?: string): Promise<Check[]> {
 		const { searchFilms } = await import('./integrations/tmdb');
 		return (await searchFilms('Matrix')).length ? ok('Responde') : warn('Responde sin pelis');
 	});
+	add('books', 'Datos', 'Portadas de libros', async () => {
+		const { searchBooks } = await import('./integrations/books');
+		return (await searchBooks('Dune')).length ? ok('Responde') : warn('Responde sin portadas');
+	});
 	add('news', 'Datos', 'Noticias', async () => {
 		if (!feature('noticias')) return off('Noticias está apagado');
 		const n = (db.prepare('SELECT COUNT(*) AS n FROM feeds').get() as { n: number }).n;

@@ -11,8 +11,8 @@ test('las frases con trozos variables salen enteras, sin mezclar idiomas', () =>
 	same('Dura 2 h 49 min y te cabe a las 21:30, según tu calendario.', 'It runs 2 h 49 min and fits at 21:30, according to your calendar.');
 	same('Dura 2 h 4 min. La apuntaste el 4 de diciembre.', 'It runs 2 h 4 min. You added it on 4 December.');
 	same('· 1 paso cada 2 días', '· 1 step every 2 days');
-	same('Libro, terminado el 4 de diciembre', 'Book, finished on 4 December');
-	same('Interstellar, Peli, 2 h 49 min', 'Interstellar, film, 2 h 49 min');
+	same('Terminado el 4 de diciembre', 'Finished on 4 December');
+	same('Dune, 688 págs.', 'Dune, 688 pp.');
 	same('Todos los días', 'Every day');
 	same('1RM estimado: 63,3 kg el lun, 12 oct, 95 kg el lun, 28 dic', 'Estimated 1RM: 63,3 kg on Mon, 12 Oct, 95 kg on Mon, 28 Dec');
 	same('2 de 3 esta semana · 13 semanas seguidas', '2 of 3 this week · 13 weeks in a row');

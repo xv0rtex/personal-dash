@@ -259,7 +259,7 @@ const ALL_TOOLS: Anthropic.Tool[] = [
 	},
 	{
 		name: 'add_media',
-		description: 'Apunta un libro o una peli en sus pendientes (Objetivos › Libros y pelis). Úsalo con «apunta Dune en mis libros», «me han recomendado una peli». En las pelis, director y duración se rellenan solos: pon el director solo si lo dice. En los libros, autor y páginas solo si estás seguro.',
+		description: 'Apunta un libro o una peli en sus pendientes (Objetivos › Libros u Objetivos › Pelis). Úsalo con «apunta Dune en mis libros», «me han recomendado una peli». En las pelis, director y duración se rellenan solos: pon el director solo si lo dice. En los libros basta el título: la portada, el autor y las páginas se buscan solos. Pon el autor si lo dice y las páginas solo si las dice.',
 		input_schema: {
 			type: 'object',
 			properties: {

@@ -774,7 +774,15 @@ const migrations: string[] = [
 		target TEXT
 	)`,
 	// Carátula de cada peli: el archivo en TMDB. NULL: sin buscar todavía; '': no la hay
-	`ALTER TABLE media ADD COLUMN poster TEXT`
+	`ALTER TABLE media ADD COLUMN poster TEXT`,
+	// Las portadas que pones tú con una foto. En media.poster queda «foto:<id>:<cuándo>»
+	`CREATE TABLE media_covers (
+		media_id INTEGER PRIMARY KEY REFERENCES media(id) ON DELETE CASCADE,
+		type TEXT NOT NULL,
+		data BLOB NOT NULL
+	)`,
+	// 1: ya se han buscado sus páginas. Si las borras, no vuelven solas
+	`ALTER TABLE media ADD COLUMN pages_looked INTEGER NOT NULL DEFAULT 0`
 ];
 
 db.exec('CREATE TABLE IF NOT EXISTS _migrations (n INTEGER PRIMARY KEY)');

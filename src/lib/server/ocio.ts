@@ -8,7 +8,11 @@ import { habitViews } from './habits';
 import { busyOf, movieSlot } from './objetivos-rules';
 import { isDate, str } from './http';
 import { isPoster } from './film-rules';
+import { isBookCover, ownCover } from './book-rules';
 import { findFilm } from './integrations/tmdb';
+import { findBook, findPages } from './integrations/books';
+import { feature } from './features';
+import { focusView } from './focus';
 import { hhmm, localParts } from '#lib/time.ts';
 
 export type MediaKind = 'libro' | 'peli';
@@ -24,8 +28,10 @@ export type Media = {
 	status: MediaStatus;
 	rating: number | null;
 	finished_on: string | null;
-	/** Solo pelis: su archivo en TMDB. null: sin buscar; '': no la hay */
+	/** De dónde sale la portada: archivo de TMDB, Apple Books, Open Library o tu foto. null: sin buscar; '': no la hay o la has quitado */
 	poster: string | null;
+	/** 1: ya se han buscado sus páginas */
+	pages_looked: number;
 	created_at: number;
 	updated_at: number;
 };
@@ -55,13 +61,14 @@ function parse(i: Record<string, unknown>, old?: Media) {
 	if (pages && page > pages) throw new Error(`El libro tiene ${pages} páginas`);
 	if (has('finished_on') && i.finished_on && !isDate(i.finished_on)) throw new Error('Fecha no válida');
 	const author = has('author') ? str(i.author, 120) || null : (old?.author ?? null);
-	// Si cambian el título o el director puede ser otra peli: se vuelve a buscar
-	const same = old?.kind === kind && old.title === title && old.author === author;
+	// Si cambian el título o el autor puede ser otra cosa: se vuelve a buscar. Tu foto se queda.
+	const same = old?.kind === kind && ((old.title === title && old.author === author) || ownCover(old.poster) !== null);
+	const given = i.poster === '' || (kind === 'peli' ? isPoster(i.poster) : isBookCover(i.poster));
 	return {
 		kind,
 		title,
 		author,
-		poster: kind !== 'peli' ? null : isPoster(i.poster) ? i.poster : same ? old.poster : null,
+		poster: given ? (i.poster as string) : same ? old.poster : null,
 		pages,
 		minutes,
 		page: status === 'done' && pages ? pages : page,
@@ -87,33 +94,60 @@ export function updateMedia(id: number, i: Record<string, unknown>): Media {
 	if (!old) throw new Error('Eso ya no está en la lista');
 	const m = parse(i, old);
 	db.prepare('UPDATE media SET kind=?, title=?, author=?, pages=?, page=?, minutes=?, status=?, rating=?, finished_on=?, poster=?, updated_at=? WHERE id=?').run(m.kind, m.title, m.author, m.pages, m.page, m.minutes, m.status, m.rating, m.finished_on, m.poster, Date.now(), id);
+	if (m.title !== old.title) db.prepare('UPDATE media SET pages_looked = 0 WHERE id = ?').run(id);
+	// Has puesto otra portada en vez de tu foto, o la has quitado
+	if (ownCover(old.poster) && !ownCover(m.poster)) db.prepare('DELETE FROM media_covers WHERE media_id = ?').run(id);
 	return getMedia(id)!;
 }
 
+/** Tu foto como portada */
+export function saveCover(id: number, data: Buffer) {
+	if (!getMedia(id)) throw new Error('Eso ya no está en la lista');
+	db.transaction(() => {
+		db.prepare('INSERT OR REPLACE INTO media_covers (media_id, type, data) VALUES (?,?,?)').run(id, 'image/jpeg', data);
+		db.prepare('UPDATE media SET poster = ? WHERE id = ?').run(`foto:${id}:${Date.now()}`, id);
+	})();
+}
+export const getCover = (id: number) => db.prepare('SELECT type, data FROM media_covers WHERE media_id = ?').get(id) as { type: string; data: Buffer } | undefined;
+
 export const deleteMedia = (id: number) => db.prepare('DELETE FROM media WHERE id = ?').run(id);
 
-/** Vuelve a dejar una fila tal cual estaba (deshacer) */
+/** Vuelve a dejar una fila tal cual estaba (deshacer). Sin REPLACE: borraría la fila y, con ella, tu foto. */
 export function restoreMedia(m: Media) {
-	db.prepare('INSERT OR REPLACE INTO media (id, kind, title, author, pages, page, minutes, status, rating, finished_on, poster, created_at, updated_at) VALUES (@id, @kind, @title, @author, @pages, @page, @minutes, @status, @rating, @finished_on, @poster, @created_at, @updated_at)').run({ ...m, poster: m.poster ?? null });
+	db.prepare('INSERT INTO media (id, kind, title, author, pages, page, minutes, status, rating, finished_on, poster, created_at, updated_at) VALUES (@id, @kind, @title, @author, @pages, @page, @minutes, @status, @rating, @finished_on, @poster, @created_at, @updated_at) ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, title=excluded.title, author=excluded.author, pages=excluded.pages, page=excluded.page, minutes=excluded.minutes, status=excluded.status, rating=excluded.rating, finished_on=excluded.finished_on, poster=excluded.poster, updated_at=excluded.updated_at').run({ ...m, poster: m.poster ?? null });
 }
 
 let filling: Promise<number> | null = null;
-/** La carátula de las pelis que aún no la tienen, y de paso el director y los minutos si faltan. Devuelve cuántas. */
+/** Lo que falta: portada, autor o director, minutos y páginas. Devuelve cuántas cosas ha rellenado. */
 export const fillPosters = () => (filling ??= fill().finally(() => (filling = null)));
 async function fill() {
-	if (!integrations.tmdb()) return 0;
-	const films = listMedia().filter((m) => m.kind === 'peli' && m.poster === null);
+	const missing = listMedia().filter((m) => m.poster === null && (m.kind === 'libro' || integrations.tmdb()));
 	const put = db.prepare('UPDATE media SET poster = ?, author = COALESCE(author, ?), minutes = COALESCE(minutes, ?) WHERE id = ? AND title = ? AND poster IS NULL');
 	let filled = 0;
-	// De cuatro en cuatro; si TMDB no contesta, se para aquí y lo intenta en la próxima visita
-	for (let i = 0; i < films.length; i += 4)
-		await Promise.all(
-			films.slice(i, i + 4).map(async (m) => {
-				const f = await findFilm(m.title, m.author ?? undefined);
-				put.run(f?.poster ?? '', f?.author ?? null, f?.minutes ?? null, m.id, m.title);
-				if (f?.poster) filled++;
-			})
-		);
+	let failed: unknown;
+	const one = async (m: Media) => {
+		const f = m.kind === 'peli' ? await findFilm(m.title, m.author ?? undefined) : await findBook(m.title, m.author);
+		put.run(f?.poster ?? '', f?.author ?? null, f && 'minutes' in f ? f.minutes : null, m.id, m.title);
+		if (f?.poster) filled++;
+	};
+	// Las pelis, de cuatro en cuatro; si TMDB no contesta, se para y lo intenta en la próxima visita
+	const films = missing.filter((m) => m.kind === 'peli');
+	for (let i = 0; i < films.length && !failed; i += 4) await Promise.all(films.slice(i, i + 4).map(one)).catch((e) => (failed = e));
+	// Los libros, de uno en uno: el que falla se queda para otra visita sin frenar a los demás
+	for (const m of missing.filter((x) => x.kind === 'libro')) await one(m).catch((e) => (failed = e));
+	// Las páginas, ya con el autor y la portada puestos. Si ya vas por una página más alta, no cuadran: fuera.
+	const pages = db.prepare("UPDATE media SET pages = CASE WHEN page <= ? THEN ? END, page = CASE WHEN status = 'done' AND page = 0 THEN ? ELSE page END, pages_looked = 1 WHERE id = ? AND title = ? AND pages IS NULL");
+	for (const m of listMedia().filter((x) => x.kind === 'libro' && x.pages === null && !x.pages_looked)) {
+		try {
+			const n = await findPages(m.title, m.author, m.poster);
+			if (n) pages.run(n, n, n, m.id, m.title);
+			else db.prepare('UPDATE media SET pages_looked = 1 WHERE id = ? AND title = ?').run(m.id, m.title);
+			if (n) filled++;
+		} catch (e) {
+			failed = e;
+		}
+	}
+	if (failed && !filled) throw failed;
 	return filled;
 }
 
@@ -174,3 +208,22 @@ export async function planTonight(id: number): Promise<string> {
 	await google.createEvent({ title: `Peli: ${m.title}`, date: today, ...slot, calendarId: await google.resolveCalendar() });
 	return slot.start;
 }
+
+/** Lo que enseñan Objetivos › Libros y Objetivos › Pelis: cada página, solo lo suyo */
+export async function ocioView(kind: MediaKind) {
+	const all = listMedia().filter((m) => m.kind === kind);
+	const book = kind === 'libro';
+	const focus = book && feature('foco');
+	return {
+		kind,
+		reading: book ? all.filter((m) => m.status === 'current').sort((a, b) => b.updated_at - a.updated_at) : [],
+		pending: all.filter((m) => m.status === 'pending' || (!book && m.status === 'current')),
+		done: all.filter((m) => m.status === 'done').sort((a, b) => b.finished_on!.localeCompare(a.finished_on!)),
+		year: localParts().date.slice(0, 4),
+		habit: book ? readingHabit() : null,
+		films: integrations.tmdb(),
+		focus: focus ? { on: true, busy: !!focusView().active } : { on: false, busy: false },
+		tonight: book ? null : await tonight()
+	};
+}
+export type OcioView = Awaited<ReturnType<typeof ocioView>>;

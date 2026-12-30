@@ -1,9 +1,9 @@
 <!-- © 2026 xv0rtex (https://github.com/xv0rtex) · AGPL-3.0-only, con las condiciones de NOTICE.md -->
 <script lang="ts">
-	// La carátula de la peli o, si no la hay, una portada tipográfica: título y autor sobre un color
+	// La portada del libro o la peli o, si no la hay, una portada tipográfica: título y autor sobre un color
 	import { coverOf } from '#lib/covers.ts';
 
-	let { title, author = '', poster = null, thumb = false }: { title: string; author?: string | null; poster?: string | null; thumb?: boolean } = $props();
+	let { title, author = '', poster = null, photo = null, thumb = false, small: light = false }: { title: string; author?: string | null; poster?: string | null; /** Una foto aún sin subir (data:) */ photo?: string | null; thumb?: boolean; /** La imagen pequeña, para tiras de portadas */ small?: boolean } = $props();
 	// Si no carga, se queda la tipográfica
 	let broken = $state<string | null>(null);
 	const img = $derived(poster && poster !== broken ? poster : null);
@@ -16,12 +16,12 @@
 	};
 	const c = $derived(coverOf(title));
 	// Un título largo o con una palabra muy larga, en letra más pequeña
-	const small = $derived(title.length > 34 || title.split(/\s+/).some((w) => w.length > 11));
+	const long = $derived(title.length > 34 || title.split(/\s+/).some((w) => w.length > 11));
 </script>
 
-<span class="cover" class:small class:thumb style:background={c.bg} style:color={c.ink} translate="no">
+<span class="cover" class:small={long} class:thumb style:background={c.bg} style:color={c.ink} translate="no">
 	{#if !thumb}<b>{title}</b><span>{author ?? ''}</span>{/if}
-	{#if img}<img src="/api/ocio/caratula?f={encodeURIComponent(img)}{thumb ? '&s=1' : ''}" alt="" loading="lazy" decoding="async" {@attach watch(img)} />{/if}
+	{#if photo}<img src={photo} alt= />{:else if img}<img src="/api/ocio/caratula?f={encodeURIComponent(img)}{thumb || light ? '&s=1' : ''}" alt="" loading="lazy" decoding="async" {@attach watch(img)} />{/if}
 </span>
 
 <style>
@@ -47,9 +47,11 @@
 	}
 	img {
 		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
+		/* Un píxel de más: que no asome el color de debajo por el borde */
+		inset: -1px;
+		width: calc(100% + 2px);
+		height: calc(100% + 2px);
+		max-width: none;
 		object-fit: cover;
 	}
 	b {

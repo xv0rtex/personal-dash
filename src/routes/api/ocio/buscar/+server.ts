@@ -2,13 +2,16 @@
 import { error, json } from '@sveltejs/kit';
 import { integrations } from '#lib/server/config.ts';
 import { errMsg } from '#lib/server/http.ts';
+import { searchBooks } from '#lib/server/integrations/books.ts';
 import { searchFilms } from '#lib/server/integrations/tmdb.ts';
 
-/** ?q=título: pelis con su director y su duración */
+/** ?q=título: pelis con su director y su duración. Con &k=libro, libros con su portada */
 export async function GET({ url }) {
-	if (!integrations.tmdb()) error(404, 'Falta TMDB_TOKEN en el .env');
+	const q = url.searchParams.get('q') ?? '';
+	const books = url.searchParams.get('k') === 'libro';
+	if (!books && !integrations.tmdb()) error(404, 'Falta TMDB_TOKEN en el .env');
 	try {
-		return json(await searchFilms(url.searchParams.get('q') ?? ''));
+		return json(books ? await searchBooks(q) : await searchFilms(q));
 	} catch (e) {
 		error(502, errMsg(e));
 	}

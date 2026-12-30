@@ -203,6 +203,27 @@ function tmdb(path: string, q: URLSearchParams): [number, unknown] {
 	return f ? [200, { id, title: f[0], original_title: f[1], release_date: `${f[2]}-01-01`, runtime: f[4], credits: { crew: f[3].split(', ').map((name) => ({ job: 'Director', name })) } }] : [404, {}];
 }
 
+// ---- Apple Books (portadas de libros) ----------------------------------------------------
+const BOOKS: [string, string][] = [
+	['Dune (Las crónicas de Dune 1)', 'Frank Herbert'],
+	['El mesías de Dune', 'Frank Herbert'],
+	['Hijos de Dune', 'Frank Herbert'],
+	['Dune', 'Frank Herbert'],
+	['El infinito en un junco', 'Irene Vallejo'],
+	['El nombre de la rosa', 'Umberto Eco'],
+	['Los pilares de la Tierra', 'Ken Follett'],
+	['Nada', 'Carmen Laforet'],
+	['Proyecto Hail Mary', 'Andy Weir'],
+	['Klara y el Sol', 'Kazuo Ishiguro'],
+	['El problema de los tres cuerpos', 'Cixin Liu'],
+	['Sapiens. De animales a dioses', 'Yuval Noah Harari']
+];
+function books(path: string, q: URLSearchParams): [number, unknown] {
+	if (path !== '/search') return [404, {}];
+	const words = (q.get('term') ?? '').toLowerCase().split(' ');
+	return [200, { results: BOOKS.flatMap(([trackName, artistName], i) => (words.every((w) => `${trackName} ${artistName}`.toLowerCase().includes(w)) ? [{ trackName, artistName, artworkUrl100: `https://is1-ssl.mzstatic.com/image/thumb/Demo/v4/${i}/x.jpg/100x100bb.jpg` }] : [])) }];
+}
+
 // ---- TripVault (viajes) ------------------------------------------------------------------
 function tripvault(path: string): [number, unknown] {
 	if (path !== '/api/v1/viajes') return [404, {}];
@@ -391,7 +412,7 @@ function handle(req: IncomingMessage, res: ServerResponse) {
 		}
 		let out: [number, unknown];
 		try {
-			out = svc === 'google' ? google(path, u.searchParams, method) : svc === 'ha' ? ha(path, method) : svc === 'pve' ? pve(path) : svc === 'gastos' ? gastos(path, u.searchParams) : svc === 'tripvault' ? tripvault(path) : svc === 'tmdb' ? tmdb(path, u.searchParams) : svc === 'meteo' ? meteo() : svc === 'agent' ? agent(path) : [404, {}];
+			out = svc === 'google' ? google(path, u.searchParams, method) : svc === 'ha' ? ha(path, method) : svc === 'pve' ? pve(path) : svc === 'gastos' ? gastos(path, u.searchParams) : svc === 'tripvault' ? tripvault(path) : svc === 'tmdb' ? tmdb(path, u.searchParams) : svc === 'libros' ? books(path, u.searchParams) : svc === 'openlibrary' ? [200, { docs: [] }] : svc === 'meteo' ? meteo() : svc === 'agent' ? agent(path) : [404, {}];
 		} catch (e) {
 			out = [500, { error: String(e) }];
 		}
