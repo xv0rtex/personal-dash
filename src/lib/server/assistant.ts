@@ -254,21 +254,21 @@ const ALL_TOOLS: Anthropic.Tool[] = [
 	},
 	{
 		name: 'get_media',
-		description: 'Sus libros y pelis: lo que está leyendo (y por qué página va), lo pendiente y lo terminado con su nota. No tiene meta de cuántos libros al año a propósito: lo que quiere es leer un rato cada día (eso es un hábito).',
-		input_schema: { type: 'object', properties: { kind: { type: 'string', enum: ['libro', 'peli'] } } }
+		description: 'Sus libros, pelis y series: lo que está leyendo o viendo (y por qué página va), lo pendiente y lo terminado con su nota. No tiene meta de cuántos libros al año a propósito: lo que quiere es leer un rato cada día (eso es un hábito).',
+		input_schema: { type: 'object', properties: { kind: { type: 'string', enum: ['libro', 'peli', 'serie'] } } }
 	},
 	{
 		name: 'add_media',
-		description: 'Apunta un libro o una peli en sus pendientes (Objetivos › Libros u Objetivos › Pelis). Úsalo con «apunta Dune en mis libros», «me han recomendado una peli». En las pelis, director y duración se rellenan solos: pon el director solo si lo dice. En los libros basta el título: la portada, el autor y las páginas se buscan solos. Pon el autor si lo dice y las páginas solo si las dice.',
+		description: 'Apunta un libro, una peli o una serie en sus pendientes (Objetivos › Libros y pelis). Las series van enteras, sin temporadas ni capítulos. Úsalo con «apunta Dune en mis libros», «me han recomendado una peli». En pelis y series, quién la hizo y la duración se rellenan solos: pon el director solo si lo dice. En los libros basta el título: la portada, el autor y las páginas se buscan solos. Pon el autor si lo dice y las páginas solo si las dice.',
 		input_schema: {
 			type: 'object',
 			properties: {
-				kind: { type: 'string', enum: ['libro', 'peli'] },
+				kind: { type: 'string', enum: ['libro', 'peli', 'serie'] },
 				title: { type: 'string' },
 				author: { type: 'string', description: 'Autor o director' },
 				pages: { type: 'integer' },
 				minutes: { type: 'integer' },
-				status: { type: 'string', enum: ['pending', 'current', 'done'], description: 'pending si no dice otra cosa; current si ya lo está leyendo; done si ya lo ha terminado o visto' },
+				status: { type: 'string', enum: ['pending', 'current', 'done'], description: 'pending si no dice otra cosa; current si ya lo está leyendo o viendo; done si ya lo ha terminado o visto' },
 				rating: { type: 'integer', description: 'Su nota, de 0 a 10, solo si la dice' }
 			},
 			required: ['kind', 'title']
@@ -276,7 +276,7 @@ const ALL_TOOLS: Anthropic.Tool[] = [
 	},
 	{
 		name: 'update_media',
-		description: 'Cambia un libro o una peli: por qué página va, si lo empieza (current) o lo termina (done), y su nota. Saca el media_id con get_media.',
+		description: 'Cambia un libro, una peli o una serie: por qué página va, si lo empieza (current) o lo termina (done), y su nota. Saca el media_id con get_media.',
 		input_schema: {
 			type: 'object',
 			properties: { media_id: { type: 'integer' }, page: { type: 'integer' }, status: { type: 'string', enum: ['pending', 'current', 'done'] }, rating: { type: 'integer' } },
@@ -1029,9 +1029,10 @@ export async function readTool(name: string, input: Record<string, any>): Promis
 		case 'get_media': {
 			const { listMedia } = await import('./ocio');
 			const all = listMedia().filter((m) => !input.kind || m.kind === input.kind);
-			const one = (m: (typeof all)[number]) => ({ media_id: m.id, tipo: m.kind, titulo: m.title, autor: m.author, ...(m.kind === 'libro' ? { pagina: m.page || undefined, paginas: m.pages } : { minutos: m.minutes }), nota: m.rating ?? undefined, terminado: m.finished_on ?? undefined });
+			const one = (m: (typeof all)[number]) => ({ media_id: m.id, tipo: m.kind, titulo: m.title, autor: m.author, ...(m.kind === 'libro' ? { pagina: m.page || undefined, paginas: m.pages } : { minutos: m.minutes ?? undefined }), nota: m.rating ?? undefined, terminado: m.finished_on ?? undefined });
 			return JSON.stringify({
-				leyendo: all.filter((m) => m.status === 'current').map(one),
+				leyendo: all.filter((m) => m.status === 'current' && m.kind === 'libro').map(one),
+				viendo: all.filter((m) => m.status === 'current' && m.kind !== 'libro').map(one),
 				pendientes: all.filter((m) => m.status === 'pending').map(one),
 				terminados: all.filter((m) => m.status === 'done').sort((a, b) => b.finished_on!.localeCompare(a.finished_on!)).slice(0, 20).map(one)
 			});
@@ -1319,7 +1320,7 @@ export function preview(name: string, input: Record<string, any>): string {
 		log_project: `Diario del proyecto · ${String(input.text ?? '').slice(0, 50)}`,
 		add_project_step: `Paso nuevo · ${String(input.text ?? '').slice(0, 50)}`,
 		add_project_phase: `Fase nueva · ${String(input.title ?? '').slice(0, 50)}`,
-		add_media: `${input.kind === 'peli' ? 'Peli' : 'Libro'} · ${String(input.title ?? '').slice(0, 60)}`,
+		add_media: `${input.kind === 'peli' ? 'Peli' : input.kind === 'serie' ? 'Serie' : 'Libro'} · ${String(input.title ?? '').slice(0, 60)}`,
 		update_media: input.status === 'done' ? 'Terminado' : input.page ? `Página ${input.page}` : 'Cambiar libro o peli',
 		add_experience: `Experiencia · ${String(input.title ?? '').slice(0, 60)}${input.date ? ` · ${input.date}` : ''}`,
 		update_experience: `Experiencia · ${input.done_on ? 'hecha' : (input.date ?? 'cambios')}`,
@@ -1405,7 +1406,7 @@ const LOOKUP_STEP: Record<string, string> = {
 	read_email: 'Leyendo un correo',
 	when_to_leave: 'Calculando a qué hora salir',
 	get_scheduled_calls: 'Mirando las llamadas programadas',
-	get_media: 'Mirando tus libros y pelis',
+	get_media: 'Mirando tus libros, pelis y series',
 	get_experiences: 'Mirando tus experiencias',
 	get_project: 'Abriendo el proyecto',
 	get_deadlines: 'Mirando entregas y exámenes',

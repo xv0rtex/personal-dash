@@ -5,8 +5,7 @@
 	let { children } = $props();
 	const TABS = [
 		{ href: '/objetivos', label: 'Hábitos', as: undefined },
-		{ href: '/objetivos/libros', label: 'Libros', as: undefined },
-		{ href: '/objetivos/pelis', label: 'Pelis', as: undefined },
+		{ href: '/objetivos/libros', label: 'Libros y pelis', as: undefined },
 		{ href: '/objetivos/experiencias', label: 'Experiencias', as: undefined },
 		{ href: '/objetivos/diario', label: 'Diario', as: 'Diario personal' }
 	];

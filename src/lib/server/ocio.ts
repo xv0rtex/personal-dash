@@ -1,5 +1,5 @@
 // © 2026 xv0rtex (https://github.com/xv0rtex) · AGPL-3.0-only, con las condiciones de NOTICE.md
-// Libros y pelis: lo que tienes a medias, lo pendiente y lo terminado. Sin meta de cuántos al año:
+// Libros, pelis y series: lo que tienes a medias, lo pendiente y lo terminado. Sin meta de cuántos al año:
 // lo que cuenta es leer un rato cada día, y eso lo lleva el hábito de lectura.
 import { db } from './db';
 import { integrations } from './config';
@@ -15,7 +15,7 @@ import { feature } from './features';
 import { focusView } from './focus';
 import { hhmm, localParts } from '#lib/time.ts';
 
-export type MediaKind = 'libro' | 'peli';
+export type MediaKind = 'libro' | 'peli' | 'serie';
 export type MediaStatus = 'pending' | 'current' | 'done';
 export type Media = {
 	id: number;
@@ -52,7 +52,7 @@ function parse(i: Record<string, unknown>, old?: Media) {
 	const title = has('title') ? str(i.title, 160) : (old?.title ?? '');
 	if (!title) throw new Error('Falta el título');
 	const kind = has('kind') ? i.kind : old?.kind;
-	if (kind !== 'libro' && kind !== 'peli') throw new Error('Tiene que ser un libro o una peli');
+	if (kind !== 'libro' && kind !== 'peli' && kind !== 'serie') throw new Error('Tiene que ser un libro, una peli o una serie');
 	const status = (has('status') ? i.status : (old?.status ?? 'pending')) as MediaStatus;
 	if (!['pending', 'current', 'done'].includes(status)) throw new Error('Estado no válido');
 	const pages = kind === 'libro' ? (has('pages') ? int(i.pages, 1, 20_000, 'Páginas') : (old?.pages ?? null)) : null;
@@ -63,7 +63,7 @@ function parse(i: Record<string, unknown>, old?: Media) {
 	const author = has('author') ? str(i.author, 120) || null : (old?.author ?? null);
 	// Si cambian el título o el autor puede ser otra cosa: se vuelve a buscar. Tu foto se queda.
 	const same = old?.kind === kind && ((old.title === title && old.author === author) || ownCover(old.poster) !== null);
-	const given = i.poster === '' || (kind === 'peli' ? isPoster(i.poster) : isBookCover(i.poster));
+	const given = i.poster === '' || (kind === 'libro' ? isBookCover(i.poster) : isPoster(i.poster));
 	return {
 		kind,
 		title,
@@ -126,12 +126,12 @@ async function fill() {
 	let filled = 0;
 	let failed: unknown;
 	const one = async (m: Media) => {
-		const f = m.kind === 'peli' ? await findFilm(m.title, m.author ?? undefined) : await findBook(m.title, m.author);
+		const f = m.kind === 'libro' ? await findBook(m.title, m.author) : await findFilm(m.kind, m.title, m.author ?? undefined);
 		put.run(f?.poster ?? '', f?.author ?? null, f && 'minutes' in f ? f.minutes : null, m.id, m.title);
 		if (f?.poster) filled++;
 	};
-	// Las pelis, de cuatro en cuatro; si TMDB no contesta, se para y lo intenta en la próxima visita
-	const films = missing.filter((m) => m.kind === 'peli');
+	// Pelis y series, de cuatro en cuatro; si TMDB no contesta, se para y lo intenta en la próxima visita
+	const films = missing.filter((m) => m.kind !== 'libro');
 	for (let i = 0; i < films.length && !failed; i += 4) await Promise.all(films.slice(i, i + 4).map(one)).catch((e) => (failed = e));
 	// Los libros, de uno en uno: el que falla se queda para otra visita sin frenar a los demás
 	for (const m of missing.filter((x) => x.kind === 'libro')) await one(m).catch((e) => (failed = e));
@@ -209,21 +209,24 @@ export async function planTonight(id: number): Promise<string> {
 	return slot.start;
 }
 
-/** Lo que enseñan Objetivos › Libros y Objetivos › Pelis: cada página, solo lo suyo */
-export async function ocioView(kind: MediaKind) {
-	const all = listMedia().filter((m) => m.kind === kind);
-	const book = kind === 'libro';
-	const focus = book && feature('foco');
+/** Lo que enseña Objetivos › Libros y pelis: a un lado los libros, al otro las pelis y las series */
+export async function ocioView() {
+	const all = listMedia();
+	const books = all.filter((m) => m.kind === 'libro');
+	const screen = all.filter((m) => m.kind !== 'libro');
+	const current = (list: Media[]) => list.filter((m) => m.status === 'current').sort((a, b) => b.updated_at - a.updated_at);
+	const pending = (list: Media[]) => list.filter((m) => m.status === 'pending');
+	const done = (list: Media[]) => list.filter((m) => m.status === 'done').sort((a, b) => b.finished_on!.localeCompare(a.finished_on!));
+	const focus = feature('foco');
 	return {
-		kind,
-		reading: book ? all.filter((m) => m.status === 'current').sort((a, b) => b.updated_at - a.updated_at) : [],
-		pending: all.filter((m) => m.status === 'pending' || (!book && m.status === 'current')),
-		done: all.filter((m) => m.status === 'done').sort((a, b) => b.finished_on!.localeCompare(a.finished_on!)),
+		reading: current(books),
+		books: { pending: pending(books), done: done(books) },
+		// Lo que estás viendo, delante de lo pendiente
+		screen: { pending: [...current(screen), ...pending(screen)], done: done(screen) },
 		year: localParts().date.slice(0, 4),
-		habit: book ? readingHabit() : null,
-		films: integrations.tmdb(),
+		habit: readingHabit(),
+		tmdb: integrations.tmdb(),
 		focus: focus ? { on: true, busy: !!focusView().active } : { on: false, busy: false },
-		tonight: book ? null : await tonight()
+		tonight: await tonight()
 	};
 }
-export type OcioView = Awaited<ReturnType<typeof ocioView>>;

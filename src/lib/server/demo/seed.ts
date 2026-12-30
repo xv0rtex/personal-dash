@@ -257,7 +257,7 @@ export function seedDemo() {
 	const media = (kind: string, title: string, author: string, size: number, status: string, ago: number, o: { page?: number; rating?: number } = {}) => {
 		const at = now - ago * DAY;
 		const book = kind === 'libro';
-		md.run(kind, title, author, book ? size : null, o.page ?? 0, book ? null : size, status, o.rating ?? null, status === 'done' ? addDays(today, -ago) : null, at, at);
+		md.run(kind, title, author, book ? size : null, o.page ?? 0, book ? null : size || null, status, o.rating ?? null, status === 'done' ? addDays(today, -ago) : null, at, at);
 	};
 	media('libro', 'El nombre de la rosa', 'Umberto Eco', 784, 'current', 2, { page: 212 });
 	media('peli', 'Perfect Days', 'Wim Wenders', 124, 'pending', 60);
@@ -268,6 +268,9 @@ export function seedDemo() {
 	media('peli', 'El viaje de Chihiro', 'Hayao Miyazaki', 125, 'pending', 31);
 	media('libro', 'Nada', 'Carmen Laforet', 304, 'done', 25, { page: 304, rating: 9 });
 	media('peli', 'Vidas pasadas', 'Celine Song', 106, 'done', 40, { rating: 8 });
+	media('serie', 'Severance', 'Dan Erickson', 0, 'current', 6);
+	media('serie', 'The Bear', 'Christopher Storer', 0, 'pending', 15);
+	media('serie', 'Chernobyl', 'Craig Mazin', 0, 'done', 80, { rating: 10 });
 	media('libro', 'Klara y el Sol', 'Kazuo Ishiguro', 384, 'done', 62, { page: 384, rating: 7 });
 	const ex = db.prepare('INSERT INTO experiences (title, note, kind, date, end_date, done_on, created_at) VALUES (?,?,?,?,?,?,?)');
 	ex.run('Noche en un refugio de montaña', 'Con Pablo y Lucía', 'Escapada', addDays(today, 32), addDays(today, 33), null, now);

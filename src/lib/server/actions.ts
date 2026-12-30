@@ -851,11 +851,11 @@ export const executors: Record<string, Executor> = {
 	add_media: {
 		destructive: false,
 		run: async (i) => {
-			// De una peli basta el título: director y duración, de TMDB si la encuentra
-			const film = i.kind === 'peli' && !(i.author && i.minutes) ? await (await import('./integrations/tmdb')).completeFilm(String(i.title ?? ''), i.author) : null;
+			// De una peli o una serie basta el título: lo demás, de TMDB si la encuentra
+			const film = i.kind === 'serie' || (i.kind === 'peli' && !(i.author && i.minutes)) ? await (await import('./integrations/tmdb')).completeFilm(i.kind, String(i.title ?? ''), i.author) : null;
 			const m = (await import('./ocio')).addMedia({ kind: i.kind, title: film?.title ?? i.title, author: film?.author || i.author, pages: i.pages, minutes: film?.minutes || i.minutes, poster: film?.poster, status: i.status, rating: i.rating });
-			const where = m.status === 'done' ? 'terminados' : m.status === 'current' ? 'lo que lees' : 'pendientes';
-			return { summary: `${m.kind === 'peli' ? 'Peli apuntada' : 'Libro apuntado'} · ${where}`, detail: `${m.title}${m.author ? ` · ${m.author}` : ''}`, undo: { op: 'removeMedia', args: { id: m.id } }, result: `Apuntado (media_id=${m.id}): ${m.title}${m.author ? `, de ${m.author}` : ''}${m.minutes ? `, ${m.minutes} min` : ''}.` };
+			const where = m.status === 'done' ? 'terminados' : m.status === 'current' ? (m.kind === 'libro' ? 'lo que lees' : 'lo que ves') : 'pendientes';
+			return { summary: `${{ libro: 'Libro apuntado', peli: 'Peli apuntada', serie: 'Serie apuntada' }[m.kind]} · ${where}`, detail: `${m.title}${m.author ? ` · ${m.author}` : ''}`, undo: { op: 'removeMedia', args: { id: m.id } }, result: `Apuntado (media_id=${m.id}): ${m.title}${m.author ? `, de ${m.author}` : ''}${m.minutes ? `, ${m.minutes} min` : ''}.` };
 		}
 	},
 	update_media: {
@@ -863,9 +863,9 @@ export const executors: Record<string, Executor> = {
 		run: async (i) => {
 			const o = await import('./ocio');
 			const before = o.getMedia(Number(i.media_id));
-			if (!before) throw new Error('Ese libro o peli no está en la lista');
+			if (!before) throw new Error('Eso no está en la lista');
 			const m = o.updateMedia(before.id, { page: i.page, status: i.status, rating: i.rating });
-			return { summary: m.status === 'done' ? (m.kind === 'peli' ? 'Peli vista' : 'Libro terminado') : m.page !== before.page ? `Página ${m.page}` : 'Cambiado', detail: `${m.title}${m.rating !== null ? ` · un ${m.rating}` : ''}`, undo: { op: 'restoreMedia', args: { media: before } }, result: 'Hecho.' };
+			return { summary: m.status === 'done' ? { libro: 'Libro terminado', peli: 'Peli vista', serie: 'Serie vista' }[m.kind] : m.page !== before.page ? `Página ${m.page}` : 'Cambiado', detail: `${m.title}${m.rating !== null ? ` · un ${m.rating}` : ''}`, undo: { op: 'restoreMedia', args: { media: before } }, result: 'Hecho.' };
 		}
 	},
 	add_experience: {

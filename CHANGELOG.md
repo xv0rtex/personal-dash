@@ -16,7 +16,7 @@ Cómo ha crecido el proyecto, de la primera versión a la publicación. El desar
 
 ### 30 dic · Portadas de libros
 - Al apuntar un libro basta el título: salen las portadas de Apple Books y Open Library, sin clave, y se elige la edición o se pone una foto propia. Las páginas también se rellenan solas.
-- Libros y pelis pasan a tener cada uno su pestaña en Objetivos.
+- Libros a un lado y pelis al otro, y ahora también se apuntan series.
 
 ### 28 – 29 dic · Objetivos y un asistente con criterio
 - **Objetivos** sustituye a Hábitos: progreso por semanas, libros y pelis (con datos de TMDB), experiencias y viajes en un mapa.

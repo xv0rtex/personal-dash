@@ -193,11 +193,22 @@ const FILMS: [string, string, number, string, number][] = [
 	['Vidas pasadas', 'Past Lives', 2023, 'Celine Song', 106],
 	['Matrix', 'The Matrix', 1999, 'Lana Wachowski, Lilly Wachowski', 136]
 ];
+const SHOWS: [string, number, string][] = [
+	['Severance', 2022, 'Dan Erickson'],
+	['The Bear', 2022, 'Christopher Storer'],
+	['Chernobyl', 2019, 'Craig Mazin'],
+	['Dune: La profecía', 2024, 'Diane Ademu-John'],
+	['La casa de papel', 2017, 'Álex Pina']
+];
 function tmdb(path: string, q: URLSearchParams): [number, unknown] {
-	if (path === '/search/movie') {
-		const s = (q.get('query') ?? '').toLowerCase();
-		return [200, { results: FILMS.flatMap((f, id) => (`${f[0]} ${f[1]}`.toLowerCase().includes(s) ? [{ id }] : [])) }];
-	}
+	const s = (q.get('query') ?? '').toLowerCase();
+	const tv = SHOWS.flatMap((x, id) => (x[0].toLowerCase().includes(s) ? [{ id, media_type: 'tv' }] : []));
+	const movies = FILMS.flatMap((f, id) => (`${f[0]} ${f[1]}`.toLowerCase().includes(s) ? [{ id, media_type: 'movie' }] : []));
+	if (path === '/search/multi') return [200, { results: [...movies, ...tv] }];
+	if (path === '/search/tv') return [200, { results: tv }];
+	const show = SHOWS[Number(path.match(/^\/tv\/(\d+)$/)?.[1] ?? NaN)];
+	if (show) return [200, { id: SHOWS.indexOf(show), name: show[0], original_name: show[0], first_air_date: `${show[1]}-01-01`, created_by: [{ name: show[2] }] }];
+	if (path === '/search/movie') return [200, { results: movies }];
 	const id = Number(path.match(/^\/movie\/(\d+)$/)?.[1] ?? NaN);
 	const f = FILMS[id];
 	return f ? [200, { id, title: f[0], original_title: f[1], release_date: `${f[2]}-01-01`, runtime: f[4], credits: { crew: f[3].split(', ').map((name) => ({ job: 'Director', name })) } }] : [404, {}];
